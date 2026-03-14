@@ -1,0 +1,7 @@
+Flask
+Flask-Cors
+librosa
+numpy
+scipy
+aubio
+pydub
