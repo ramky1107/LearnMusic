@@ -1,89 +1,178 @@
 <!DOCTYPE html>
-<html ng-app="musicApp">
+<html lang="en">
 <head>
-    <title>Learn Music</title>
-    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <style>
-        .piano {
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            height: 200px;
-            background: #f8f9fa;
-            border-top: 2px solid #000;
-        }
-        .key {
-            display: inline-block;
-            width: 40px;
-            height: 150px;
-            background: white;
-            border: 1px solid #000;
-            margin: 0;
-            cursor: pointer;
-            position: relative;
-        }
-        .key.black {
-            width: 25px;
-            height: 100px;
-            background: black;
-            color: white;
-            position: absolute;
-            z-index: 1;
-            margin-left: -12px;
-        }
-        .key.active {
-            background: yellow;
-        }
-        .black.active {
-            background: orange;
-        }
-        .instrument-selector {
-            margin-bottom: 20px;
-        }
-        .notes-input {
-            width: 100%;
-            height: 100px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LearnMusic Studio</title>
+  <meta name="description" content="GarageBand-inspired browser music editor with animated instruments.">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body ng-controller="MusicController">
-    <div class="container mt-4">
-        <h1>Learn Music</h1>
-        
-        <div class="instrument-selector">
-            <h3>Select Instruments</h3>
-            <div class="form-check form-check-inline" ng-repeat="inst in instruments">
-                <input class="form-check-input" type="checkbox" ng-model="inst.selected" id="{{inst.name}}">
-                <label class="form-check-label" for="{{inst.name}}">
-                    {{inst.name}}
-                </label>
-            </div>
-        </div>
-        
-        <div class="row">
-            <div class="col-md-6">
-                <h3>Play Notes</h3>
-                <textarea class="notes-input form-control" ng-model="notesInput" placeholder="Enter notes like C4 D4 E4"></textarea>
-                <button class="btn btn-primary mt-2" ng-click="playNotes()">Play</button>
-            </div>
-            <div class="col-md-6">
-                <h3>Convert Song to Notes</h3>
-                <input type="file" class="form-control" id="songFile">
-                <button class="btn btn-secondary mt-2" ng-click="convertSong()">Convert</button>
-                <div ng-if="convertedNotes">
-                    <h4>Converted Notes:</h4>
-                    <p>{{convertedNotes}}</p>
-                </div>
-            </div>
-        </div>
+<body>
+<div id="app">
+
+  <!-- ====== TOP HEADER BAR ====== -->
+  <header id="header">
+    <div id="logo">🎵 LearnMusic</div>
+
+    <!-- Instrument Selector -->
+    <div id="instrument-bar">
+      <button class="instrument-btn active" data-inst="piano" onclick="selectInstrument('piano')" id="btn-piano">
+        <span class="inst-icon">🎹</span>
+        <span class="inst-label">Piano</span>
+      </button>
+      <button class="instrument-btn" data-inst="guitar" onclick="selectInstrument('guitar')" id="btn-guitar">
+        <span class="inst-icon">🎸</span>
+        <span class="inst-label">Guitar</span>
+      </button>
+      <button class="instrument-btn" data-inst="drums" onclick="selectInstrument('drums')" id="btn-drums">
+        <span class="inst-icon">🥁</span>
+        <span class="inst-label">Drums</span>
+      </button>
+      <button class="instrument-btn" data-inst="synth" onclick="selectInstrument('synth')" id="btn-synth">
+        <span class="inst-icon">🎛️</span>
+        <span class="inst-label">Synth</span>
+      </button>
+      <button class="instrument-btn" data-inst="bass" onclick="selectInstrument('bass')" id="btn-bass">
+        <span class="inst-icon">🎵</span>
+        <span class="inst-label">Bass</span>
+      </button>
     </div>
-    
-    <div class="piano" ng-if="selectedInstruments.indexOf('piano') !== -1">
-        <div class="key" ng-repeat="key in pianoKeys.white" ng-click="playNote(key.note)" ng-class="{active: key.active}">{{key.label}}</div>
-        <div class="key black" ng-repeat="key in pianoKeys.black" ng-click="playNote(key.note)" ng-class="{active: key.active}">{{key.label}}</div>
+
+    <!-- Transport Controls -->
+    <div id="transport">
+      <div class="bpm-control">
+        <label>BPM</label>
+        <span id="bpm-display">120</span>
+        <input type="range" id="bpm-slider" min="60" max="240" value="120"
+               oninput="updateBPM(this.value)">
+      </div>
+      <button class="transport-btn" onclick="resetPlayback()" title="Reset" id="reset-btn">⏮</button>
+      <button class="transport-btn" id="play-btn" onclick="togglePlay()" title="Play/Stop">▶</button>
+      <button class="transport-btn" onclick="stopPlayback()" title="Stop" id="stop-btn">⏹</button>
     </div>
-    
-    <script src="app.js"></script>
+  </header>
+
+  <!-- ====== MAIN CONTENT ====== -->
+  <div id="main">
+
+    <!-- ====== SIDEBAR: Song Notes ====== -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h3>Song Track</h3>
+        <button class="preset-btn" onclick="loadHappyBirthday()">🎂 Happy Birthday</button>
+      </div>
+
+      <div id="note-list">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="sidebar-footer">
+        <label>Custom Notes (e.g. C4 D4 E4 G4)</label>
+        <textarea id="custom-notes" placeholder="C4 D4 E4 F4 G4 A4 B4 C5" spellcheck="false"></textarea>
+        <button id="load-custom-btn" onclick="loadCustomNotes()">Load &amp; Play →</button>
+      </div>
+    </aside>
+
+    <!-- ====== CENTER STAGE ====== -->
+    <div id="stage">
+      <div id="timeline">
+        <div id="song-title">Happy Birthday to You 🎂</div>
+        <div id="progress-line"></div>
+        <div id="current-note-display">
+          <div class="note-name" id="big-note">♪</div>
+        </div>
+      </div>
+
+      <!-- ====== INSTRUMENT ANIMATION PANEL ====== -->
+      <div id="instrument-panel">
+
+        <!-- PIANO -->
+        <div class="instrument-view visible" id="piano-view">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- GUITAR -->
+        <div class="instrument-view" id="guitar-view">
+          <div class="guitar-container">
+            <div class="guitar-fretboard" id="guitar-fretboard">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- DRUMS -->
+        <div class="instrument-view" id="drums-view">
+          <div class="drum-pad">
+            <div class="drum-circle hihat" id="drum-hihat">HH</div>
+            <span class="drum-label">Hi-Hat</span>
+          </div>
+          <div class="drum-pad">
+            <div class="drum-circle tom" id="drum-tom">TOM</div>
+            <span class="drum-label">Tom</span>
+          </div>
+          <div class="drum-pad">
+            <div class="drum-circle snare" id="drum-snare">SNR</div>
+            <span class="drum-label">Snare</span>
+          </div>
+          <div class="drum-pad">
+            <div class="drum-circle kick" id="drum-kick">KICK</div>
+            <span class="drum-label">Kick</span>
+          </div>
+          <div class="drum-pad">
+            <div class="drum-circle tom" id="drum-tom2">TOM</div>
+            <span class="drum-label">Floor Tom</span>
+          </div>
+          <div class="drum-pad">
+            <div class="drum-circle hihat" id="drum-hihat2">CYM</div>
+            <span class="drum-label">Cymbal</span>
+          </div>
+        </div>
+
+        <!-- SYNTH -->
+        <div class="instrument-view" id="synth-view">
+          <div class="synth-screen">
+            <canvas id="synth-canvas"></canvas>
+          </div>
+          <div class="synth-knobs">
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Attack</span></div>
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Decay</span></div>
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Sustain</span></div>
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Release</span></div>
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Reverb</span></div>
+            <div class="knob-group"><div class="knob"></div><span class="knob-label">Detune</span></div>
+          </div>
+        </div>
+
+        <!-- BASS -->
+        <div class="instrument-view" id="bass-view">
+          <div class="bass-fretboard" id="bass-fretboard">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </div><!-- #instrument-panel -->
+    </div><!-- #stage -->
+  </div><!-- #main -->
+
+  <!-- ====== STATUS BAR ====== -->
+  <div id="status-bar">
+    <div class="status-item">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Ready</span>
+    </div>
+    <div id="progress-bar-track">
+      <div id="progress-bar-fill"></div>
+    </div>
+    <div class="status-item">
+      <span id="note-counter">0 / 0 notes</span>
+    </div>
+    <div class="status-item">
+      <span id="instrument-status">Piano</span>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script src="app.js"></script>
 </body>
 </html>
